@@ -503,10 +503,26 @@ static int weakCorrection(const struct candidate *c, const uint8_t *corrected, c
 
 // Weak-bit repair of an Address/Parity reply (see AP_REPAIR_BITS). Returns 1 if a bit of
 // c->msg was flipped, or 0
+// A DF11 with 'bit' flipped: its parity must leave an interrogator code (II 0..15,
+// SI coded 16..79) and its address must be a tracked aircraft's
+static unsigned df11_codes[80], df11_clean;   // codes of clean DF11 so far
+
+static int df11Fits(const uint8_t *msg, uint32_t crc, int bit)
+{
+    const uint32_t code = crc ^ modesBitSyndrome(bit + MODES_LONG_MSG_BITS - MODES_SHORT_MSG_BITS);
+    // ... and a code the clean DF11 show often: a radar in range, not a chance match
+    if (code > 79 || df11_clean < 1000 || df11_codes[code] * 200u < df11_clean)
+        return 0;
+    uint32_t addr = ((uint32_t) msg[1] << 16) | ((uint32_t) msg[2] << 8) | msg[3];
+    if (bit >= 8 && bit < 32)
+        addr ^= 1u << (31 - bit);
+    return icaoFilterTest(addr);
+}
+
 static int apRepair(struct candidate *c, const uint8_t *udata, int nt)
 {
     const int df = c->msg[0] >> 3;
-    if (!(df == 0 || df == 4 || df == 5 || df == 16 || df == 20 || df == 21))
+    if (!(df == 0 || df == 4 || df == 5 || (df == 11 && Modes.df11_repair) || df == 16 || df == 20 || df == 21))
         return 0;
     const int nb = df >= 16 ? MODES_LONG_MSG_BITS : MODES_SHORT_MSG_BITS;
     const uint8_t *chip = frameChips(udata, nt, c->pos);
@@ -522,7 +538,8 @@ static int apRepair(struct candidate *c, const uint8_t *udata, int nt)
     const uint32_t crc = modesChecksum(c->msg, nb);
     int bit = -1;
     for (int k = 0; k < n; k++)
-        if (icaoFilterTest(crc ^ modesBitSyndrome(w[k] + MODES_LONG_MSG_BITS - nb))) {
+        if (df == 11 ? df11Fits(c->msg, crc, w[k]) :
+            icaoFilterTest(crc ^ modesBitSyndrome(w[k] + MODES_LONG_MSG_BITS - nb))) {
             if (bit >= 0)
                 return 0;
             bit = w[k];
@@ -731,6 +748,15 @@ static int emitFrame(const struct mag_buf *mag, const struct candidate *c,
         return 0;
     }
     Modes.stats_current.demod_accepted[mm.correctedbits]++;
+#ifdef DEMOD_2400X_COHERENT
+    if (mm.msgtype == 11 && !repaired && mm.correctedbits == 0) {
+        const uint32_t code = modesChecksum(mm.msg, MODES_SHORT_MSG_BITS);
+        if (code < 80) {
+            df11_codes[code]++;
+            df11_clean++;
+        }
+    }
+#endif
 
     // A DF17 with one corrected bit from a new address: list the address if the
     // correction passes weakCorrection() (decodeModesMessage() lists only clean frames'

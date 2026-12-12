@@ -363,6 +363,7 @@ static void showHelp(void)
 #ifdef DEMOD_2400X_COHERENT
 "--no-coherent            Disable the DEMOD_2400X coherent second pass\n"
 "--no-soft-fix            Disable soft-decision repair of DF17/18 and weak-bit repair of address/parity replies\n"
+"--df11-repair            Also repair one weak bit of DF11 all-call replies from tracked aircraft\n"
 #endif
 "--lat <latitude>         Reference/receiver latitude for surface positions\n"
 "--lon <longitude>        Reference/receiver longitude for surface positions\n"
@@ -690,6 +691,8 @@ int main(int argc, char **argv) {
             Modes.coherent = 0;
         } else if (!strcmp(argv[j],"--no-soft-fix")) {
             Modes.coherent_repair = 0;
+        } else if (!strcmp(argv[j],"--df11-repair")) {
+            Modes.df11_repair = 1;
 #endif
         } else if (!strcmp(argv[j],"--no-crc-check")) {
             fprintf(stderr, "warning: --no-crc-check no longer supported, option ignored (please raise an issue on github if you have a usecase that needs this)\n");

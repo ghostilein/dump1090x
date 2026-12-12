@@ -358,6 +358,7 @@ struct _Modes {                             // Internal state
     int   demod_2400x;               // DEMOD_2400X build: use the DEMOD_2400X demodulator (else the stock one)
     int   coherent;                  // DEMOD_2400X_COHERENT build: run the coherent second pass
     int   coherent_repair;           // DEMOD_2400X_COHERENT build: soft-decision repair of coherent DF17/18
+    int df11_repair;             // --df11-repair: weak-bit repair of DF11 from tracked aircraft
     int   mode_ac_auto;              // allow toggling of A/C by Beast commands
     int   net;                       // Enable networking
     int   net_only;                  // Enable just networking
