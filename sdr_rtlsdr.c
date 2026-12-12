@@ -70,6 +70,7 @@ static struct {
     int gain_steps;
     int current_gain;
     uint32_t tuner_bandwidth;
+    int vga_gain;               // R82xx VGA step 0..15 with manual gain, -1: driver default
 } RTLSDR;
 
 //
@@ -89,6 +90,7 @@ void rtlsdrInitConfig()
     RTLSDR.gain_steps = 0;
     RTLSDR.current_gain = 0;
     RTLSDR.tuner_bandwidth = 0;
+    RTLSDR.vga_gain = -1;
 }
 
 static void show_rtlsdr_devices()
@@ -160,6 +162,9 @@ void rtlsdrShowHelp()
     printf("--ppm <correction>       set oscillator frequency correction in PPM\n");
     printf("--direct <0|1|2>         set direct sampling mode\n");
     printf("--tuner-bandwidth <hz>   set the tuner IF filter bandwidth (default: chosen by librtlsdr)\n");
+#ifdef HAVE_RTLSDR_R82XX_GAINS
+    printf("--vga-gain <0..15>       R820T/R828D VGA step with manual gain (default: driver's, 8)\n");
+#endif
     printf("\n");
 }
 
@@ -176,12 +181,33 @@ bool rtlsdrHandleOption(int argc, char **argv, int *jptr)
         RTLSDR.direct_sampling = atoi(argv[++j]);
     } else if (!strcmp(argv[j], "--tuner-bandwidth") && more) {
         RTLSDR.tuner_bandwidth = (uint32_t) strtoul(argv[++j], NULL, 10);
+    } else if (!strcmp(argv[j], "--vga-gain") && more) {
+#ifdef HAVE_RTLSDR_R82XX_GAINS
+        RTLSDR.vga_gain = atoi(argv[++j]);
+#else
+        fprintf(stderr, "rtlsdr: --vga-gain needs a build with RTLSDR_BLOG=yes, ignored\n");
+        ++j;
+#endif
     } else {
         return false;
     }
 
     *jptr = j;
     return true;
+}
+
+// The driver puts the VGA back to step 8 with every manual gain and every
+// retune (frequency, sample rate, filter), so set it after each of those
+static void applyVga()
+{
+#ifdef HAVE_RTLSDR_R82XX_GAINS
+    if (RTLSDR.vga_gain >= 0 && RTLSDR.vga_gain <= 15 && RTLSDR.current_gain < RTLSDR.gain_steps - 1) {
+        if (rtlsdr_r82xx_set_vga_gain(RTLSDR.dev, RTLSDR.vga_gain) < 0)
+            fprintf(stderr, "rtlsdr: failed to set VGA gain step %d\n", RTLSDR.vga_gain);
+        else
+            fprintf(stderr, "rtlsdr: VGA gain step %d\n", RTLSDR.vga_gain);
+    }
+#endif
 }
 
 // sort function to sort by increasing gain
@@ -289,6 +315,7 @@ bool rtlsdrOpen(void)
         else
             fprintf(stderr, "rtlsdr: tuner bandwidth set to %u Hz\n", RTLSDR.tuner_bandwidth);
     }
+    applyVga();
 
     rtlsdr_reset_buffer(RTLSDR.dev);
 
@@ -478,6 +505,7 @@ int rtlsdrSetGain(int step)
     }
 
     RTLSDR.current_gain = step;
+    applyVga();
     return step;
 }
 

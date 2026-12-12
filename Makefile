@@ -93,6 +93,15 @@ ifeq ($(UNAME), NetBSD)
   LIBS_CURSES := -lcurses
 endif
 
+# RTLSDR_BLOG=yes: link the RTL-SDR Blog driver built by tools/build-rtlsdr-blog.sh
+# (static), which adds the R82xx VGA control behind --vga-gain
+ifeq ($(RTLSDR_BLOG), yes)
+  RTLSDR := yes
+  RTLSDR_PREFIX ?= $(CURDIR)/rtlsdr-blog
+  STATIC := yes
+  DUMP1090_CPPFLAGS += -DHAVE_RTLSDR_R82XX_GAINS
+endif
+
 RTLSDR ?= yes
 BLADERF ?= yes
 
@@ -198,6 +207,7 @@ showconfig:
 	@echo "  Architecture:     $(ARCH)" >&2
 	@echo "  DSP mix:          $(STARCH_MIX)" >&2
 	@echo "  RTLSDR support:   $(RTLSDR)" >&2
+	@echo "  RTL-SDR Blog:     $(if $(RTLSDR_BLOG),$(RTLSDR_BLOG),no)" >&2
 	@echo "  BladeRF support:  $(BLADERF)" >&2
 	@echo "  HackRF support:   $(HACKRF)" >&2
 	@echo "  LimeSDR support:  $(LIMESDR)" >&2
