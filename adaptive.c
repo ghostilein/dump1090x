@@ -76,6 +76,8 @@ void adaptive_update(uint16_t *buf, unsigned length, struct modesMessage *decode
 static void adaptive_update_subblock(uint16_t *buf, unsigned length, struct modesMessage *decoded);
 static void adaptive_end_of_block();
 static void adaptive_control_update();
+static void adaptive_setup();
+static void adaptive_set_limits();
 
 //
 // burst handling
@@ -173,6 +175,13 @@ void adaptive_init()
     if (!Modes.adaptive_burst_control && !Modes.adaptive_range_control)
         return;
 
+    adaptive_setup();
+    adaptive_set_limits();
+}
+
+// Window sizes and buffers; once, when the controller is first enabled
+static void adaptive_setup()
+{
     // Set up window, subblock, and block sizes
     // Look for 40us bursts
     adaptive_samples_per_window = Modes.sample_rate / 25000;
@@ -196,6 +205,13 @@ void adaptive_init()
     adaptive_burst_window_counter = 0;
 
     adaptive_range_radix = calloc(65536, sizeof(unsigned));
+}
+
+// Gain limits from Modes, and a fresh scan from the current gain
+static void adaptive_set_limits()
+{
+    int maxgain = sdrGetMaxGain();
+
     adaptive_range_state = RANGE_RESCAN_UP;
 
     // select and enforce gain limits; the limits are floats and the steps doubles
@@ -220,6 +236,17 @@ void adaptive_init()
     adaptive_gain_changed();
 
     adaptive_range_gain_limit = sdrGetGain();
+}
+
+// Apply changed adaptive settings in Modes while running (gain file reload).
+// Call from the demodulator thread, which owns the gain.
+void adaptive_reconfigure()
+{
+    if (sdrGetMaxGain() < 0 || (!Modes.adaptive_burst_control && !Modes.adaptive_range_control))
+        return;
+    if (!adaptive_range_radix)
+        adaptive_setup();
+    adaptive_set_limits();
 }
 
 // Feed some samples into the adaptive system. Any number of samples might be passed in.

@@ -297,6 +297,7 @@ typedef enum {
 #include "sdr.h"
 #include "fifo.h"
 #include "adaptive.h"
+#include "gainfile.h"
 
 //======================== structure declarations =========================
 
@@ -324,6 +325,7 @@ struct _Modes {                             // Internal state
     // RTLSDR and some other SDRs
     char *        dev_name;
     float         gain;              // value in dB, or MODES_AUTO_GAIN, or MODES_MAX_GAIN
+    char *        gain_file;         // --gain-file: gain settings, reread on SIGHUP
     int           freq;
 
     // Networking

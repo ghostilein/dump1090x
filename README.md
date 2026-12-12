@@ -49,6 +49,12 @@ on a Pi 4 or Pi 5 and 2.8 times on a Pi 3B.
 * [AI-DISCLOSURE.md](AI-DISCLOSURE.md): use of generative AI in this repository
 * [sim/](sim/): coefficient generator and test-signal tools
 
+## Receiver options
+
+`--tuner-bandwidth`, `--vga-gain` (with the RTL-SDR Blog driver), a gain file
+reloaded on SIGHUP (`--gain-file`) and `--df11-repair`: see
+[README-receiver.md](README-receiver.md).
+
 ## Building under bullseye, buster, or stretch
 
 ```bash

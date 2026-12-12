@@ -349,6 +349,7 @@ static void showHelp(void)
 "\n"
 // ------ 80 char limit ----------------------------------------------------------|
 "--gain <db>              Set gain in dB (default: varies by SDR type)\n"
+"--gain-file <path>       Read gain settings from <path>, again on SIGHUP (see gainfile.c)\n"
 "--freq <hz>              Set frequency (default: 1090 Mhz)\n"
 "--fix                    Enable single-bit error correction using CRC\n"
 "--fix-2bit               Enable two-bit error correction using CRC\n"
@@ -663,6 +664,8 @@ int main(int argc, char **argv) {
             Modes.dev_name = strdup(argv[++j]);
         } else if (!strcmp(argv[j],"--gain") && more) {
             Modes.gain = atof(argv[++j]);
+        } else if (!strcmp(argv[j],"--gain-file") && more) {
+            Modes.gain_file = strdup(argv[++j]);
         } else if (!strcmp(argv[j],"--dcfilter")) {
 #if 0
             Modes.dc_filter = 1;
@@ -891,6 +894,8 @@ int main(int argc, char **argv) {
     if (Modes.nfix_crc > MODES_MAX_BITERRORS)
         Modes.nfix_crc = MODES_MAX_BITERRORS;
 
+    gainfileInit();
+
     // Initialization
     log_with_timestamp("%s %s starting up.", MODES_DUMP1090_VARIANT, MODES_DUMP1090_VERSION);
     modesInit();
@@ -952,6 +957,8 @@ int main(int argc, char **argv) {
         pthread_create(&Modes.reader_thread, NULL, readerThreadEntryPoint, NULL);
 
         while (!Modes.exit) {
+            gainfilePoll();
+
             // get the next sample buffer off the FIFO; wait only up to 100ms
             // this is fairly aggressive as all our network I/O runs out of the background work!
             struct mag_buf *buf = fifo_dequeue(100 /* milliseconds */);

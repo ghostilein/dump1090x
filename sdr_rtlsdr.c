@@ -509,3 +509,31 @@ int rtlsdrSetGain(int step)
     return step;
 }
 
+// Change an rtlsdr setting while running (gain file reload); false if 'key' isn't ours.
+// Changed gain settings take effect with the next rtlsdrSetGain().
+bool rtlsdrSetOption(const char *key, const char *value)
+{
+    if (!strcmp(key, "tuner_bandwidth")) {
+        uint32_t bw = (uint32_t) strtoul(value, NULL, 10);
+        if (bw != RTLSDR.tuner_bandwidth && RTLSDR.dev) {
+            // 0 goes back to the filter librtlsdr matches to the sample rate
+            if (rtlsdr_set_tuner_bandwidth(RTLSDR.dev, bw) < 0)
+                fprintf(stderr, "rtlsdr: failed to set tuner bandwidth to %u Hz\n", bw);
+            else if (bw)
+                fprintf(stderr, "rtlsdr: tuner bandwidth set to %u Hz\n", bw);
+            else
+                fprintf(stderr, "rtlsdr: tuner bandwidth back to librtlsdr's default\n");
+        }
+        RTLSDR.tuner_bandwidth = bw;
+        return true;
+    }
+    if (!strcmp(key, "vga_gain")) {
+#ifdef HAVE_RTLSDR_R82XX_GAINS
+        RTLSDR.vga_gain = atoi(value);
+#else
+        fprintf(stderr, "rtlsdr: vga_gain needs a build with RTLSDR_BLOG=yes, ignored\n");
+#endif
+        return true;
+    }
+    return false;
+}

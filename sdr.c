@@ -276,4 +276,14 @@ int sdrSetGain(int step)
     return current_handler()->setgain(step);
 }
 
-
+// Gain file settings for the SDR in use (see gainfile.c); false if not supported
+bool sdrSetOption(const char *key, const char *value)
+{
+#ifdef ENABLE_RTLSDR
+    if (Modes.sdr_type == SDR_RTLSDR)
+        return rtlsdrSetOption(key, value);
+#endif
+    MODES_NOTUSED(key);
+    MODES_NOTUSED(value);
+    return false;
+}

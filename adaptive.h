@@ -25,6 +25,7 @@
 struct modesMessage;
 
 void adaptive_init();
+void adaptive_reconfigure();
 void adaptive_update(uint16_t *buf, unsigned length, struct modesMessage *decoded);
 
 #endif

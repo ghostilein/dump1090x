@@ -32,5 +32,6 @@ int rtlsdrGetGain();
 int rtlsdrGetMaxGain();
 double rtlsdrGetGainDb(int step);
 int rtlsdrSetGain(int step);
+bool rtlsdrSetOption(const char *key, const char *value);
 
 #endif
