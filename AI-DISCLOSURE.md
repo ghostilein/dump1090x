@@ -95,3 +95,12 @@ written against this codebase, and reviewed by me before it was committed;
 it was not copied from other projects. Anthropic's terms assign to me
 whatever rights Anthropic has in the output, so I have the right to submit it
 under the project's licence (GPL-2.0-or-later).
+
+## This fork (ghostilein/dump1090x)
+
+The additions in this fork (`--tuner-bandwidth`, `--vga-gain` with the
+RTL-SDR Blog driver, `--gain-file` with SIGHUP reload, `--df11-repair` and
+the adaptive gain-limit fix) were written entirely by Claude Code
+(Anthropic, Claude Opus models) at my request, including the measurements
+and the texts. I chose what to try, ran it on my receiver and decided what
+to keep; every change was measured on recordings and live before it went in.

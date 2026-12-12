@@ -9,6 +9,30 @@ dump1090-fa install. Licence: GPL v2 or later, as dump1090-fa ([LICENSE](LICENSE
 [NOTICE](NOTICE) keeps upstream's licence statement and the BSD notice of the
 original dump1090 by Salvatore Sanfilippo, which parts of the code derive from.
 
+## This fork
+
+This is a fork of [CharlesBaud/dump1090x](https://github.com/CharlesBaud/dump1090x)
+with a few receiver-side additions. Each was measured on the same roof
+recordings and live on a Pi 4 with an R820T stick; without the new options
+the output is byte-identical to upstream `5e8895e`.
+
+* `--gain-file`: gain settings from a file, reloaded on `SIGHUP`. Gain,
+  adaptive limits and tuner filter change without a restart, so MLAT
+  clients keep their sync.
+* `--tuner-bandwidth`: R820T IF filter. 3000000 (the 6 MHz state) gave
+  +3.9 % messages live, A/B every minute for an hour.
+* `--df11-repair`: one-weak-bit repair of DF11 from tracked aircraft
+  (+1.8 % DF11, +0.56 % all on a 180 s capture, no false repairs found).
+* Fix: adaptive gain limits such as 29.7 / 49.6 dB now select those steps
+  (they became 32.8 / 48.0).
+* Optional RTL-SDR Blog driver (`make RTLSDR_BLOG=yes`) with `--vga-gain`.
+  Experimental: VGA 9 gave no more messages live.
+
+Method and numbers: [README-receiver.md](README-receiver.md) and the commit
+messages. The code and these texts were written with Claude Code (Anthropic)
+and measured on my receiver; see [AI-DISCLOSURE.md](AI-DISCLOSURE.md).
+Licence unchanged: GPL v2 or later.
+
 ## dump1090-fa
 
 dump1090-fa is a ADS-B, Mode S, and Mode 3A/3C demodulator and decoder that
