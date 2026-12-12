@@ -15,6 +15,12 @@ value stream1090 uses for it. In the 6 MHz state the signal level reported by
 `--stats` is several dB lower at the same gain, so compare message counts,
 not levels.
 
+Live on a roof receiver (Pi 4, R820T stick, 66 cm whip, fixed 49.6 dB),
+switching every 60 s through the gain file for an hour (14 rounds, each
+setting against the mean of the neighbouring windows with librtlsdr's
+default filter): `3000000` gave +3.9% messages ±0.8 (DF17 +3.8%, DF11
++3.0%, address/parity +4.5%); the median message level read 4.5 dB lower.
+
 ## `--vga-gain <0..15>` (build with `RTLSDR_BLOG=yes`)
 
 With manual gain, librtlsdr sets the R820T's LNA and mixer from its gain
@@ -28,6 +34,10 @@ again after every manual gain change, including adaptive gain steps.
 
 The build summary then shows `RTL-SDR Blog: yes`. Without `RTLSDR_BLOG=yes`
 the option is ignored with a warning.
+
+In the same live test VGA step 9 instead of 8 raised the median message
+level by 3.3 dB but not the message count: +0.1 points with the 6 MHz
+filter, −1.3% ±0.6 with the default one.
 
 ## `--gain-file <path>`, reloaded on SIGHUP
 
